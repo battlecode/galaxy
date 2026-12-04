@@ -7,6 +7,7 @@ import type {
   PageKey,
 } from "./ContentStruct";
 
+import * as BC27 from "./bc27";
 import * as BC26 from "./bc26";
 import * as BC25JAVA from "./bc25java";
 import * as BC25PYTHON from "./bc25python";
@@ -16,6 +17,7 @@ import * as BC22 from "./bc22";
 
 const bcVersions: Record<
   string,
+  | typeof BC27
   | typeof BC26
   | typeof BC25JAVA
   | typeof BC25PYTHON
@@ -23,6 +25,7 @@ const bcVersions: Record<
   | typeof BC23
   | typeof BC22
 > = {
+  bc27: BC27,
   bc26: BC26,
   bc25java: BC25JAVA,
   bc25python: BC25PYTHON,
