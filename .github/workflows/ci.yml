@@ -35,6 +35,7 @@ jobs:
       - name: Setup miniconda
         uses: conda-incubator/setup-miniconda@v2.2.0
         with:
+          miniconda-version: "latest"
           environment-file: environment-dev.yml
           activate-environment: galaxy
           use-only-tar-bz2: true
@@ -89,6 +90,7 @@ jobs:
       - name: Setup miniconda
         uses: conda-incubator/setup-miniconda@v2.2.0
         with:
+          miniconda-version: "latest"
           environment-file: environment-dev.yml
           activate-environment: galaxy
           use-only-tar-bz2: true
@@ -132,6 +134,7 @@ jobs:
       - name: Setup miniconda
         uses: conda-incubator/setup-miniconda@v2.2.0
         with:
+          miniconda-version: "latest"
           environment-file: environment-dev.yml
           activate-environment: galaxy
           use-only-tar-bz2: true
