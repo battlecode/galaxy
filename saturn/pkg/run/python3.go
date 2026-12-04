@@ -55,7 +55,7 @@ func (s *Python3Scaffold) Prepare() *Step {
 			}
 
 			log.Ctx(ctx).Debug().Msg("Updating distribution.")
-			out, err := s.Scaffold.RunCommand(
+			_, err := s.Scaffold.RunCommand(
 				ctx,
 				[]string{},
 				s.pyVersion,
@@ -63,7 +63,6 @@ func (s *Python3Scaffold) Prepare() *Step {
 				"update",
 				fmt.Sprintf("--on-saturn=%t", s.onSaturn),
 			)
-			log.Ctx(ctx).Debug().Msg(out)
 			if err != nil {
 				return fmt.Errorf("RunCommand: %v", err)
 			}
@@ -126,7 +125,7 @@ func (s *Python3Scaffold) VerifySubmission() *Step {
 					"accepted": false,
 				})
 			}
-			out, err := s.Scaffold.RunCommand(
+			_, err := s.Scaffold.RunCommand(
 				ctx,
 				[]string{},
 				s.pyVersion,
@@ -135,7 +134,6 @@ func (s *Python3Scaffold) VerifySubmission() *Step {
 				fmt.Sprintf("--p1=%s", pkg),
 				fmt.Sprintf("--on-saturn=%t", s.onSaturn),
 			)
-			log.Ctx(ctx).Debug().Msg(out)
 			if err != nil {
 				arg.Finisher.Finish(saturn.TaskCompleted, map[string]interface{}{
 					"accepted": false,
@@ -181,7 +179,6 @@ func (s *Python3Scaffold) RunMatch() *Step {
 				fmt.Sprintf("--debug=%t", false),
 				fmt.Sprintf("--show-indicators=%t", false),
 			)
-			log.Ctx(ctx).Debug().Msg(out)
 			if err != nil {
 				return fmt.Errorf("RunCommand: %v", err)
 			}
