@@ -7,7 +7,7 @@ import { CommonIssuesPage } from "../content/ContentStruct";
 import NoContentFound from "./NoContentFound";
 import { PageContainer } from "components/elements/BattlecodeStyle";
 import { isNil } from "lodash";
-const CommmonIssues: React.FC = () => {
+const CommonIssues: React.FC = () => {
   const { episodeId } = useEpisodeId();
 
   const currentCommonIssuesText = commonIssuesText[episodeId];
@@ -46,4 +46,4 @@ const CommmonIssues: React.FC = () => {
   );
 };
 
-export default CommmonIssues;
+export default CommonIssues;

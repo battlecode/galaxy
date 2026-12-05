@@ -378,7 +378,7 @@ export const useRequestScrimmage = (
           return result;
         } catch (e: unknown) {
           const error = e as ResponseError;
-          // Parse the response text as JSON, detail propety contains the error message
+          // Parse the response text as JSON, detail property contains the error message
           const errorJson = (await error.response.json()) as {
             detail?: string;
           };
@@ -438,7 +438,7 @@ export const useAcceptScrimmage = (
           });
         } catch (e: unknown) {
           const error = e as ResponseError;
-          // Parse the response text as JSON, detail propety contains the error message
+          // Parse the response text as JSON, detail property contains the error message
           const errorJson = (await error.response.json()) as {
             detail?: string;
           };

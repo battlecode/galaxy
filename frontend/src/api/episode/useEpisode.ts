@@ -250,7 +250,7 @@ export const useCreateAndEnqueueMatches = (
           await Promise.all([roundInfo, tourneyMatches]);
         } catch (e: unknown) {
           const error = e as ResponseError;
-          // Parse the response text as JSON, detail propety contains the error message
+          // Parse the response text as JSON, detail property contains the error message
           const errorJson = (await error.response.json()) as {
             detail?: string;
           };
@@ -299,7 +299,7 @@ export const useReleaseTournamentRound = (
           });
         } catch (e: unknown) {
           const error = e as ResponseError;
-          // Parse the response text as JSON, detail propety contains the error message
+          // Parse the response text as JSON, detail property contains the error message
           const errorJson = (await error.response.json()) as {
             detail?: string;
           };
@@ -352,7 +352,7 @@ export const useRequeueTournamentRound = (
           await Promise.all([roundInfo, tourneyMatches]);
         } catch (e: unknown) {
           const error = e as ResponseError;
-          // Parse the response text as JSON, detail propety contains the error message
+          // Parse the response text as JSON, detail property contains the error message
           const errorJson = (await error.response.json()) as {
             detail?: string;
           };

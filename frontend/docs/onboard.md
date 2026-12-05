@@ -14,7 +14,7 @@ General principles and packages of web programming, that Battlecode uses.
 
 ### What is a Frontend?
 
-A "frontend" is, in general, the part of an application which the users interacts with.
+A "frontend" is, in general, the part of an application which the user interacts with.
 
 In the Battlecode website, on a high level, the frontend takes in URLs from the user’s address bar, and returns rendered webpages to the user. The browser's process of loading and rendering these pages involves HTTP requests to the backend server. (The backend takes in these requests, and returns information.)
 
