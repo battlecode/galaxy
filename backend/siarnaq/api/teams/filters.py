@@ -45,7 +45,7 @@ class TeamEligibilityFilter(filters.BaseFilterBackend):
         eligible_for_list = request.query_params.getlist("eligible_for")
 
         # Filter teams that have all the specified eligible_for values
-        # tricky query, this results in a join becasue eligible_for is a many to many
+        # tricky query, this results in a join because eligible_for is a many to many
         filtered_teams = (
             queryset.filter(profile__eligible_for__in=eligible_for_list)
             .annotate(eligible_count=Count("profile__eligible_for"))
