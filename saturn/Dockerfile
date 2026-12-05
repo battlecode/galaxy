@@ -16,13 +16,17 @@ FROM python:3.12-slim-bookworm as python
 FROM eclipse-temurin:21-jdk
 
 # Setup - Install JDK8 (base image provides JDK21)
-# Add Ubuntu universe repository for openjdk-8
 RUN apt-get update && \
-    apt-get install -y software-properties-common && \
-    add-apt-repository ppa:openjdk-r/ppa -y && \
+    apt-get install -y --no-install-recommends ca-certificates wget gnupg && \
+    wget -qO /tmp/adoptium.key https://packages.adoptium.net/artifactory/api/gpg/key/public && \
+    gpg --dearmor -o /usr/share/keyrings/adoptium.gpg /tmp/adoptium.key && \
+    echo "deb [signed-by=/usr/share/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb $(. /etc/os-release && echo $VERSION_CODENAME) main" \
+      > /etc/apt/sources.list.d/adoptium.list && \
     apt-get update && \
-    apt-get install -y openjdk-8-jdk && \
+    apt-get install -y --no-install-recommends temurin-8-jdk && \
+    ln -s /usr/lib/jvm/temurin-8-jdk-$(dpkg --print-architecture) /usr/lib/jvm/java-8-openjdk-amd64 && \
     apt-get clean && \
+    rm -f /tmp/adoptium.key && \
     rm -rf /var/lib/apt/lists/*
 
 # Copy Python executable, libraries, standard library, site-packages, include files, binary files, and Python path
