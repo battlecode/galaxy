@@ -358,7 +358,7 @@ Please note that **all times on this page are in your current time zone**. Refer
 
 The tournament schedule will be released before the contest begins. Please check back later!
 `,
-    Prizes: `
+  Prizes: `
   - **Final Tournament Prizes:** Prizes will range from $10000 for 1st place to $750 for 16th place.
   - **Sprint Prizes:** Winner of each tournament will receive $500.
   - **High School Prizes:** Prizes will range from $1000 to $400 for the top 3 teams.
