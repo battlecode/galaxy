@@ -33,7 +33,7 @@ If you're unsure how to install the JDK, you can find instructions for all opera
 
 #### Other languages
 
-To be announced!
+Coming soon!
 
 ### Step 2: Download Battlecode
 
@@ -358,8 +358,20 @@ Please note that **all times on this page are in your current time zone**. Refer
 
 The tournament schedule will be released before the contest begins. Please check back later!
 `,
-  Prizes: `
-Coming soon!`,
+    Prizes: `
+  - **Final Tournament Prizes:** Prizes will range from $10000 for 1st place to $750 for 16th place.
+  - **Sprint Prizes:** Winner of each tournament will receive $500.
+  - **High School Prizes:** Prizes will range from $1000 to $400 for the top 3 teams.
+  - **MIT Novice Prizes:** Prizes will range from $1000 to $400 for the top 3 teams.\n\n
+
+  - **Sponsor-Awarded Prizes**: Coming soon! \n\n
+
+  - Prize eligibility:
+    - Only teams made up entirely of full-time students (high school or university) can win prizes, including Sprint prizes.
+    - Qualifying Tournaments and the Final Tournament are open only to such teams.
+    - Students who finish coursework in December and graduate later still count as full-time students.\n
+  If you are an international participant, please note that [US export regulations](https://www.bis.doc.gov/index.php/policy-guidance/country-guidance/sanctioned-destinations) may restrict our ability to award prizes to students from certain countries.
+      `,
   "Tournament Format": `
 Each match within a tournament will consist of at least 3 games, each on a different map, and the team that wins the most games will advance.
 
