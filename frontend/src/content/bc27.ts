@@ -367,7 +367,7 @@ The tournament schedule will be released before the contest begins. Please check
   - **Sponsor-Awarded Prizes**: Coming soon! \n\n
 
   - Prize eligibility:
-    - Only teams made up entirely of full-time students (high school or university) can win prizes, including Sprint prizes.
+    - Only teams made up entirely of full-time students (high school or university) can win prizes, with the exception of Sprint prizes.
     - Qualifying Tournaments and the Final Tournament are open only to such teams.
     - Students who finish coursework in December and graduate later still count as full-time students.\n
   If you are an international participant, please note that [US export regulations](https://www.bis.doc.gov/index.php/policy-guidance/country-guidance/sanctioned-destinations) may restrict our ability to award prizes to students from certain countries.
