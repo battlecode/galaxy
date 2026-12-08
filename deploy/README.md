@@ -44,14 +44,14 @@ a new project:
 
 - Create a Google Cloud Storage bucket for Terraform to manage its state. Name it as
   specified in `state.tf`.
-- Create a Service Account for Terraforom to access and manage your resources. Name it
+- Create a Service Account for Terraform to access and manage your resources. Name it
   as specified in `variables.tf`. Grant it roles permitting it to administer all
   resources you require.
 - Ensure you have a Cloud Domain ready, with a managed DNS zone. The Managed DNS Zone
   name is required in `main.tf`.
 - Give the Cloud Build service account the following roles: Cloud Run Admin, Compute
   Instance Admin (v1), Service Account User, Service Account Token Creator, Secret
-  Manager Secret Accesor, Cloud SQL Client.
+  Manager Secret Accessor, Cloud SQL Client.
 - Configure a notification channel on Cloud Error Reporting to receive real-time
   notifications (eg. via email) whenever something goes wrong.
 

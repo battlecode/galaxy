@@ -2,7 +2,7 @@
 
 And a laundry list of general helpful development tips/guides.
 
-(See frontend- and backend- specific folders for less specific materials.)
+(See frontend- and backend- specific folders for more specific materials.)
 
 ## Get some experience!
 
@@ -23,7 +23,7 @@ The latter two are fairly straightforward; the first two are more complex, and i
 
 ## Webinfra system overview
 
-This is a rough depiction of how webinfra code runs in practice / in deployment. All of the systems in use are run through the Google Cloud Program (GCP).
+This is a rough depiction of how webinfra code runs in practice / in deployment. All of the systems in use are run through the Google Cloud Platform (GCP).
 
 ![System Diagram](system-diagram.png)
 
@@ -39,7 +39,7 @@ Most importantly, in these cases, the backend puts info about this request onto 
 
 Furthermore, the backend also stores other information into the database for records. Also, for a submission, the backend saves the competitor's source code in _Google Cloud Storage_.
 
-(_Google Cloud Storage_ is is Google's simple file storage, which works similarly to Google Drive or other file-and-folder based stores. At the top level, there are "buckets", which contain a filesystem with folders and files. Buckets are mostly the same as a folder, but they also specify properties (e.g. locations, public/private), which is useful for separating data based on those properties. `mitbattlecode-production-ephemeral` is a special bucket configured to auto delete files after one day, used for resume book temporary storage and other temp needs.)
+(_Google Cloud Storage_ is Google's simple file storage, which works similarly to Google Drive or other file-and-folder based stores. At the top level, there are "buckets", which contain a filesystem with folders and files. Buckets are mostly the same as a folder, but they also specify properties (e.g. locations, public/private), which is useful for separating data based on those properties. `mitbattlecode-production-ephemeral` is a special bucket configured to auto delete files after one day, used for resume book temporary storage and other temp needs.)
 
 This request is then taken off the respective Pub/Sub collection and processed by either a _compile runner_ (also called a compile server or submission server) or a _execute runner_ (also called an execute server or scrimmage server). A compile runner takes in the request, gets the competitor's source code from Cloud Storage, compiles this code through running Java commands, uploads the compiled code back to Cloud Storage, and tells the backend to update the database accordingly (to reflect the completion of compilation). An execute runner follows a similar process, though with matches rather than submissions.
 
@@ -49,9 +49,9 @@ Of course, all our machines (servers, databases, etc) must be deployed somewhere
 
 Our backend is deployed via _Cloud Run_. This is more like a set of machines that Google operates, that runs code for you. Because the machines are operated by Google, we don't get much power over them. For example we can't SSH into them. Cloud Run may run multiple instances of your code (and will spread out the load). We use this because it's generally cheaper. But since it's limited for certain operations, we can't use Cloud Run for everything.
 
-Our compile and execute runners are deployed and run through Google Cloud's _Compute Engine_ which allows you to create and run arbitrary virtual machines (VMs). Our virtual machines are deployed via Docker, an system for constructing VMs with any content and running those VMs on a variety of operating systems. For example, we can use Docker to install Django and automatically run your code. Learn more at [their page](https://www.docker.com).
+Our compile and execute runners are deployed and run through Google Cloud's _Compute Engine_ which allows you to create and run arbitrary virtual machines (VMs). Our virtual machines are deployed via Docker, a system for constructing VMs with any content and running those VMs on a variety of operating systems. For example, we can use Docker to install Django and automatically run your code. Learn more at [their page](https://www.docker.com).
 
-Builds (the process of going from source code to things running on deployed machines) are done via _Cloud Build_. We configure Cloud Build to run in response to various "triggers", and we specify our triggers to be new tag created on a repository.
+Builds (the process of going from source code to things running on deployed machines) are done via _Cloud Build_. We configure Cloud Build to run in response to various "triggers", and we specify our triggers to be a new tag created on a repository.
 
 To specify a commit to be deployed, on GitHub, assign a _tag_ to that commit. In particular, give the tag a certain prefix (see previous tags for examples). Cloud Build will see the tag, notice it matches a configured regex pattern, use the Docker information in your repo, and deploy what is specified by your tag!
 
@@ -77,7 +77,7 @@ Furthermore, many of these systems can have multiple instances running. For exam
 
 ### The billing page
 
-While not technically a component, the _billing section / page_ of Google Cloud's interface contains lots of important information. Most importantly, it shows how much money we've spend over any period of time, and where that money is spend. Please monitor it in order to generally keep our costs in control, especially to check if we spend suspiciously high amounts of money.
+While not technically a component, the _billing section / page_ of Google Cloud's interface contains lots of important information. Most importantly, it shows how much money we've spent over any period of time, and where that money is spent. Please monitor it in order to generally keep our costs in control, especially to check if we spend suspiciously high amounts of money.
 
 ### The environments
 

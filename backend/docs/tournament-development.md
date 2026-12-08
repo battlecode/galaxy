@@ -11,7 +11,7 @@ It’s annoyingly difficult to set up local development for tournament servers, 
 ### Environment tips:
 
 - Use the staging environment, since it’s best to run test matches/submissions there, and it also easily connects to Challonge.
-- Make several teams (6 is best), all with simple, deterministic bots so that any matches are predictable you can assume the behavior of matches. (Eg bots that resign after N turns for small N)
+- Make several teams (6 is best), all with simple, deterministic bots so that any matches are predictable and you can assume the behavior of matches. (Eg bots that resign after N turns for small N)
   - For example, I called these teams and bots things like `resignplayer4`
 - Run a local backend (for quick local changes), but point it to the staging environment (ie the database, Saturn servers, etc). Follow the instructions in the backend readme for setup.
   - Use the local backend panel of course to test your changes.

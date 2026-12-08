@@ -2,9 +2,9 @@
 
 ## Enabling a new episode
 
-This is a outline (non-exhaustive) of necessary tasks when creating and releasing a new episode, such as releasing every new annual game.
+This is an outline (non-exhaustive) of necessary tasks when creating and releasing a new episode, such as releasing every new annual game.
 
-Some of these tasks may fall outside the dominion of webinfra. If they looks like something that engine / client should do, then bug them to di it instead.
+Some of these tasks may fall outside the dominion of webinfra. If they look like something that engine / client should do, then bug them to do it instead.
 
 ### Preparing before release
 
@@ -117,7 +117,7 @@ https://docs.google.com/document/d/1AlunZNJ9xJ8nHBAiGBR3P-0IbkD9jxN39KtuM2v4oYs/
   - Announce to students that ReferencePlayer is ready, along with some instructions, including:
     - **the scrimmage request must be an unranked scrimmage request**
     - **the maps of the scrimmage must exactly match the maps on the ClassRequirement**
-      - Users don't have access to view the ClassRequirement, so you should spell out the users here
+      - Users don't have access to view the ClassRequirement, so you should spell out the maps here
     - And perhaps other stuff that I can't think of rn. Check with the presidents!
   - Monitor that people are passing the class
     - Use this endpoint to get results: `https://api.battlecode.org/api/team/{episode}/requirement/{requirementId}/compute/`
@@ -158,13 +158,13 @@ Or, join the relevant team, and scroll through their submission history.
 
 Obtain the match ID (the hex string). You can ask this from the team, or get this by joining their team and scrolling around.
 
-Then, load it ino the web-based client, specifying the ID in the URL.
+Then, load it into the web-based client, specifying the ID in the URL.
 
 **Note: Match IDs are generally confidential** (which is why they are long hex strings in the first place). Don't share match IDs unnecessarily.
 
 ## Debugging
 
-Issues with failing runs of submission compilations or matches can sometimes be resolved via a admin requeue. To do this, in the admin panel, select the checkbox for each submission/match, and then go to the dropdown above the table and select "Force requeue". This approach is quick and requires no code change, so it's always an easy place to start.
+Issues with failing runs of submission compilations or matches can sometimes be resolved via an admin requeue. To do this, in the admin panel, select the checkbox for each submission/match, and then go to the dropdown above the table and select "Force requeue". This approach is quick and requires no code change, so it's always an easy place to start.
 
 ## Deleting things from the database
 
@@ -178,7 +178,7 @@ _You can only delete a suffix of matches -- ie, only the last N matches for any 
 
 Sometimes, password resets don't go through, since users never get the emails, due to issues with our email backend. No email backend will ever be failproof, so here are some other methods:
 
-- Have users switch to a different email address, with which that they can receive emails from our backend. You can make this switch in the admin panel. Then, have them request a new password through the normal means.
+- Have users switch to a different email address, with which they can receive emails from our backend. You can make this switch in the admin panel. Then, have them request a new password through the normal means.
 
 ## Administering Backend Emails through Mailjet
 
