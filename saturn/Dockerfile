@@ -11,7 +11,7 @@ COPY . .
 RUN GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o /saturn -ldflags="-s -w" ./cmd/saturn/main.go
 
 # Link intermediate container for python
-FROM python:3.12-slim-bookworm as python
+FROM python:3.12-slim-bookworm AS python
 
 FROM eclipse-temurin:21-jdk
 
@@ -23,8 +23,7 @@ RUN apt-get update && \
     echo "deb [signed-by=/usr/share/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb $(. /etc/os-release && echo $VERSION_CODENAME) main" \
       > /etc/apt/sources.list.d/adoptium.list && \
     apt-get update && \
-    apt-get install -y --no-install-recommends temurin-8-jdk && \
-    ln -s /usr/lib/jvm/temurin-8-jdk-$(dpkg --print-architecture) /usr/lib/jvm/java-8-openjdk-amd64 && \
+    apt-get install -y openjdk-8-jdk && \
     apt-get clean && \
     rm -f /tmp/adoptium.key && \
     rm -rf /var/lib/apt/lists/*
