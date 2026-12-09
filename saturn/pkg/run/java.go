@@ -61,14 +61,13 @@ func (s *JavaScaffold) Prepare() *Step {
 			}
 
 			log.Ctx(ctx).Debug().Msg("Updating distribution.")
-			out, err := s.Scaffold.RunCommand(
+			_, err := s.Scaffold.RunCommand(
 				ctx,
 				s.javaEnv,
 				"./gradlew",
 				"update",
 				fmt.Sprintf("-PonSaturn=%t", s.onSaturn),
 			)
-			log.Ctx(ctx).Debug().Msg(out)
 			if err != nil {
 				return fmt.Errorf("RunCommand: %v", err)
 			}
@@ -140,7 +139,7 @@ func (s *JavaScaffold) VerifySubmission() *Step {
 					"accepted": false,
 				})
 			}
-			out, err := s.Scaffold.RunCommand(
+			_, err := s.Scaffold.RunCommand(
 				ctx,
 				s.javaEnv,
 				"./gradlew",
@@ -148,7 +147,6 @@ func (s *JavaScaffold) VerifySubmission() *Step {
 				fmt.Sprintf("-Pteam=%s", pkg),
 				fmt.Sprintf("-PonSaturn=%t", s.onSaturn),
 			)
-			log.Ctx(ctx).Debug().Msg(out)
 			if err != nil {
 				arg.Finisher.Finish(saturn.TaskCompleted, map[string]interface{}{
 					"accepted": false,
@@ -193,7 +191,6 @@ func (s *JavaScaffold) RunMatch() *Step {
 				fmt.Sprintf("-PoutputVerbose=%t", false),
 				fmt.Sprintf("-PshowIndicators=%t", false),
 			)
-			log.Ctx(ctx).Debug().Msg(out)
 			if err != nil {
 				return fmt.Errorf("RunCommand: %v", err)
 			}

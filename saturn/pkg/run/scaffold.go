@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -152,7 +153,8 @@ func (s *Scaffold) RunCommand(ctx context.Context, extra_env []string, name stri
 	procOutput := new(bytes.Buffer)
 	cmd := exec.CommandContext(ctx, name, arg...)
 	cmd.Dir = s.root
-	cmd.Stdout, cmd.Stderr = procOutput, procOutput
+	cmd.Stdout = io.MultiWriter(procOutput, log.Ctx(ctx))
+	cmd.Stderr = log.Ctx(ctx)
 	cmd.Env = os.Environ()
 	cmd.Env = append(cmd.Env, extra_env...)
 	err := cmd.Run()
