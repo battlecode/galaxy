@@ -36,6 +36,7 @@ class EpisodeSerializer(serializers.ModelSerializer):
             "game_release",
             "game_archive",
             "language",
+            "wasm_enabled",
             "scaffold",
             "artifact_name",
             "release_version_client",

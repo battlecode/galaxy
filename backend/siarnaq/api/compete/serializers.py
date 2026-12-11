@@ -18,7 +18,7 @@ from siarnaq.api.compete.models import (
     ScrimmageRequest,
     Submission,
 )
-from siarnaq.api.episodes.models import Map, ReleaseStatus
+from siarnaq.api.episodes.models import Episode, Map, ReleaseStatus
 from siarnaq.api.episodes.serializers import TournamentRoundSerializer
 from siarnaq.api.teams.models import Team, TeamStatus
 from siarnaq.api.teams.serializers import RatingField, TeamPublicSerializer
@@ -115,6 +115,7 @@ class SubmissionSerializer(serializers.ModelSerializer):
             "created",
             "accepted",
             "package",
+            "language",
             "description",
             "source_code",
         ]
@@ -130,6 +131,27 @@ class SubmissionSerializer(serializers.ModelSerializer):
             "created",
             "accepted",
         ]
+        # Optional, but never blank: the schema then has a plain LanguageEnum.
+        # validate() fills in the episode's language when omitted.
+        extra_kwargs = {"language": {"allow_blank": False}}
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        # Submissions made before per-submission languages have a blank language.
+        if not ret.get("language"):
+            ret["language"] = instance.episode.language
+        return ret
+
+    def validate(self, data):
+        episode = Episode.objects.get(pk=self.context["episode_id"])
+        allowed = episode.submission_languages()
+        language = data.get("language") or episode.language
+        if language not in allowed:
+            raise serializers.ValidationError(
+                {"language": f"Language must be one of: {', '.join(allowed)}."}
+            )
+        data["language"] = language
+        return data
 
     def to_internal_value(self, data):
         ret = super().to_internal_value(data)
@@ -162,6 +184,7 @@ class TournamentSubmissionSerializer(SubmissionSerializer):
             "created",
             "accepted",
             "package",
+            "language",
             "description",
             "source_code",
             "tournament",

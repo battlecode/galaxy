@@ -19,6 +19,7 @@ from siarnaq.api.compete.managers import (
     ScrimmageRequestQuerySet,
     SubmissionQuerySet,
 )
+from siarnaq.api.episodes.models import Language
 from siarnaq.gcloud import tasks
 
 logger = structlog.get_logger(__name__)
@@ -132,6 +133,12 @@ class Submission(SaturnInvocation):
     package = models.CharField(max_length=32, blank=True)
     """The package name in which the main entrypoint of the submission can be found."""
 
+    language = models.CharField(max_length=8, choices=Language.choices, blank=True)
+    """
+    The language this submission is written in. Blank means the episode's language
+    (submissions made before languages could differ within an episode).
+    """
+
     description = models.CharField(max_length=128, blank=True)
     """A human-readable message describing the submission."""
 
@@ -173,6 +180,7 @@ class Submission(SaturnInvocation):
             },
             "team-name": self.team.name,
             "package": self.package,
+            "language": self.language or self.episode.language,
         }
 
     def enqueue_options(self):

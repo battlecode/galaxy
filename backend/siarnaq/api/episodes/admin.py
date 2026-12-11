@@ -47,6 +47,7 @@ class EpisodeAdmin(admin.ModelAdmin):
                     "name_short",
                     "name_long",
                     "language",
+                    "wasm_enabled",
                     "blurb",
                     "eligibility_criteria",
                 ),

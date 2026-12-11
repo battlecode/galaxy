@@ -149,6 +149,7 @@ class SubmissionViewSet(
                 "type": "object",
                 "properties": {
                     "package": {"type": "string"},
+                    "language": {"type": "string"},
                     "description": {"type": "string"},
                     "source_code": {"type": "string", "format": "binary"},
                 },

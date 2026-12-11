@@ -183,6 +183,71 @@ class SubmissionViewSetTestCase(APITestCase):
         written = b"".join(call.args[0] for call in writer().write.call_args_list)
         self.assertEqual(data, written)
 
+    def _post_submission(self, **extra):
+        with io.BytesIO(b"abcdefg") as f:
+            return self.client.post(
+                reverse("submission-list", kwargs={"episode_id": "e1"}),
+                {"package": "bot", "description": "New bot", "source_code": f, **extra},
+                format="multipart",
+            )
+
+    # Partitions for: create with language.
+    # language: omitted, episode language, WASM language, unsupported
+    # episode: wasm enabled, wasm disabled
+
+    @patch(
+        "siarnaq.api.compete.managers.SaturnInvokableQuerySet.enqueue", autospec=True
+    )
+    def test_create_language_omitted_defaults_to_episode(self, enqueue):
+        self.client.force_authenticate(self.user)
+        response = self._post_submission()
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        s = Submission.objects.get()
+        self.assertEqual(s.language, Language.JAVA_8)
+        self.assertEqual(s.for_saturn()["language"], Language.JAVA_8)
+
+    @patch(
+        "siarnaq.api.compete.managers.SaturnInvokableQuerySet.enqueue", autospec=True
+    )
+    def test_create_wasm_language_wasm_enabled(self, enqueue):
+        self.e1.language = Language.JAVA_21
+        self.e1.wasm_enabled = True
+        self.e1.save()
+        self.client.force_authenticate(self.user)
+        for language in (
+            Language.JAVA_21,
+            Language.RUST,
+            Language.CPP,
+            Language.PYTHON_3,
+        ):
+            response = self._post_submission(language=language)
+            self.assertEqual(response.status_code, status.HTTP_201_CREATED, language)
+            s = Submission.objects.latest("pk")
+            self.assertEqual(s.language, language)
+            self.assertEqual(s.for_saturn()["language"], language)
+
+    def test_create_wasm_language_wasm_disabled(self):
+        self.e1.language = Language.JAVA_21
+        self.e1.save()
+        self.client.force_authenticate(self.user)
+        response = self._post_submission(language=Language.RUST)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Submission.objects.exists())
+
+    def test_create_wasm_language_non_java21_episode(self):
+        self.e1.wasm_enabled = True  # e1 is a Java 8 episode
+        self.e1.save()
+        self.client.force_authenticate(self.user)
+        response = self._post_submission(language=Language.CPP)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Submission.objects.exists())
+
+    def test_create_unknown_language(self):
+        self.client.force_authenticate(self.user)
+        response = self._post_submission(language="cobol")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Submission.objects.exists())
+
     def test_create_has_team_not_staff_hidden(self):
         self.client.force_authenticate(self.user)
         self.e1.registration += timedelta(days=1)

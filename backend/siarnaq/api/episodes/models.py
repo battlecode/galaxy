@@ -24,6 +24,12 @@ class Language(models.TextChoices):
     JAVA_8 = "java8"
     JAVA_21 = "java21"
     PYTHON_3 = "py3"
+    RUST = "rust"
+    CPP = "cpp", "C++"
+
+
+WASM_LANGUAGES = (Language.PYTHON_3, Language.RUST, Language.CPP)
+"""Languages that Saturn compiles to WebAssembly when submitted in a Java episode."""
 
 
 class EligibilityCriterion(models.Model):
@@ -89,7 +95,17 @@ class Episode(models.Model):
     """A cron specification for the autoscrim schedule, or null if disabled."""
 
     language = models.CharField(max_length=8, choices=Language.choices)
-    """The implementation language supported for this episode."""
+    """
+    The implementation language supported for this episode. This is also the
+    language of the scaffold and engine that run matches.
+    """
+
+    wasm_enabled = models.BooleanField(default=False)
+    """
+    Whether teams may also submit Python, C++ or Rust bots, which Saturn compiles
+    to WebAssembly. Requires a Java 21 episode whose scaffold ships the engine's
+    WIT files.
+    """
 
     scaffold = models.URLField(blank=True)
     """The URL of the git repository where the scaffold can be obtained."""
@@ -126,6 +142,13 @@ class Episode(models.Model):
 
     def __str__(self):
         return self.name_short
+
+    def submission_languages(self):
+        """Return the languages in which teams may write submissions."""
+        languages = [self.language]
+        if self.wasm_enabled and self.language == Language.JAVA_21:
+            languages += [lang for lang in WASM_LANGUAGES if lang != self.language]
+        return languages
 
     def frozen(self):
         """Return whether the episode is currently frozen to submissions."""
