@@ -70,6 +70,12 @@ export interface Episode {
     language: LanguageEnum;
     /**
      * 
+     * @type {boolean}
+     * @memberof Episode
+     */
+    wasm_enabled?: boolean;
+    /**
+     * 
      * @type {string}
      * @memberof Episode
      */
@@ -144,6 +150,7 @@ export function EpisodeFromJSONTyped(json: any, ignoreDiscriminator: boolean): E
         'game_release': (new Date(json['game_release'])),
         'game_archive': (new Date(json['game_archive'])),
         'language': LanguageEnumFromJSON(json['language']),
+        'wasm_enabled': !exists(json, 'wasm_enabled') ? undefined : json['wasm_enabled'],
         'scaffold': !exists(json, 'scaffold') ? undefined : json['scaffold'],
         'artifact_name': !exists(json, 'artifact_name') ? undefined : json['artifact_name'],
         'release_version_client': !exists(json, 'release_version_client') ? undefined : json['release_version_client'],
@@ -169,6 +176,7 @@ export function EpisodeToJSON(value?: Episode | null): any {
         'game_release': (value.game_release.toISOString()),
         'game_archive': (value.game_archive.toISOString()),
         'language': LanguageEnumToJSON(value.language),
+        'wasm_enabled': value.wasm_enabled,
         'scaffold': value.scaffold,
         'artifact_name': value.artifact_name,
         'release_version_client': value.release_version_client,

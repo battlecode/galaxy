@@ -36,12 +36,14 @@ const API = new CompeteApi(DEFAULT_API_CONFIGURATION);
  * Uploads a new submission to the Google Cloud Storage bucket.
  * @param episodeId The current episode's ID.
  * @param _package The name of the submission's package.
+ * @param language The submission's language, or undefined for the episode's.
  * @param description The submission's description.
  * @param sourceCode The submission's source code.
  */
 export const uploadSubmission = async ({
   episodeId,
   _package,
+  language,
   description,
   sourceCode,
 }: CompeteSubmissionCreateRequest): Promise<Submission> =>
@@ -49,6 +51,7 @@ export const uploadSubmission = async ({
     episodeId,
     sourceCode,
     _package,
+    language,
     description,
   });
 

@@ -575,6 +575,8 @@ paths:
               properties:
                 package:
                   type: string
+                language:
+                  type: string
                 description:
                   type: string
                 source_code:
@@ -2544,6 +2546,8 @@ components:
           format: date-time
         language:
           $ref: '#/components/schemas/LanguageEnum'
+        wasm_enabled:
+          type: boolean
         scaffold:
           type: string
           format: uri
@@ -2618,6 +2622,8 @@ components:
       - java8
       - java21
       - py3
+      - rust
+      - cpp
       type: string
     Match:
       type: object
@@ -3159,6 +3165,8 @@ components:
         package:
           type: string
           maxLength: 32
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
         description:
           type: string
           maxLength: 128
@@ -3609,6 +3617,10 @@ components:
         package:
           type: string
           readOnly: true
+        language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          readOnly: true
         description:
           type: string
           readOnly: true
@@ -3621,6 +3633,7 @@ components:
       - description
       - episode
       - id
+      - language
       - logs
       - package
       - status

@@ -13,6 +13,12 @@
  */
 
 import { exists, mapValues } from '../runtime';
+import type { LanguageEnum } from './LanguageEnum';
+import {
+    LanguageEnumFromJSON,
+    LanguageEnumFromJSONTyped,
+    LanguageEnumToJSON,
+} from './LanguageEnum';
 import type { StatusBccEnum } from './StatusBccEnum';
 import {
     StatusBccEnumFromJSON,
@@ -94,6 +100,12 @@ export interface Submission {
     _package?: string;
     /**
      * 
+     * @type {LanguageEnum}
+     * @memberof Submission
+     */
+    language?: LanguageEnum;
+    /**
+     * 
      * @type {string}
      * @memberof Submission
      */
@@ -140,6 +152,7 @@ export function SubmissionFromJSONTyped(json: any, ignoreDiscriminator: boolean)
         'created': (new Date(json['created'])),
         'accepted': json['accepted'],
         '_package': !exists(json, 'package') ? undefined : json['package'],
+        'language': !exists(json, 'language') ? undefined : LanguageEnumFromJSON(json['language']),
         'description': !exists(json, 'description') ? undefined : json['description'],
     };
 }
@@ -154,6 +167,7 @@ export function SubmissionToJSON(value?: Submission | null): any {
     return {
         
         'package': value._package,
+        'language': LanguageEnumToJSON(value.language),
         'description': value.description,
     };
 }

@@ -147,6 +147,7 @@ export interface CompeteRequestRejectCreateRequest {
 export interface CompeteSubmissionCreateRequest {
     episodeId: string;
     _package?: string;
+    language?: string;
     description?: string;
     sourceCode?: Blob;
 }
@@ -915,6 +916,10 @@ export class CompeteApi extends runtime.BaseAPI {
 
         if (requestParameters._package !== undefined) {
             formParams.append('package', requestParameters._package as any);
+        }
+
+        if (requestParameters.language !== undefined) {
+            formParams.append('language', requestParameters.language as any);
         }
 
         if (requestParameters.description !== undefined) {

@@ -13,6 +13,12 @@
  */
 
 import { exists, mapValues } from '../runtime';
+import type { LanguageEnum } from './LanguageEnum';
+import {
+    LanguageEnumFromJSON,
+    LanguageEnumFromJSONTyped,
+    LanguageEnumToJSON,
+} from './LanguageEnum';
 import type { StatusBccEnum } from './StatusBccEnum';
 import {
     StatusBccEnumFromJSON,
@@ -94,6 +100,12 @@ export interface TournamentSubmission {
     readonly _package: string;
     /**
      * 
+     * @type {LanguageEnum}
+     * @memberof TournamentSubmission
+     */
+    readonly language: LanguageEnum;
+    /**
+     * 
      * @type {string}
      * @memberof TournamentSubmission
      */
@@ -122,6 +134,7 @@ export function instanceOfTournamentSubmission(value: object): boolean {
     isInstance = isInstance && "created" in value;
     isInstance = isInstance && "accepted" in value;
     isInstance = isInstance && "_package" in value;
+    isInstance = isInstance && "language" in value;
     isInstance = isInstance && "description" in value;
     isInstance = isInstance && "tournament" in value;
 
@@ -149,6 +162,7 @@ export function TournamentSubmissionFromJSONTyped(json: any, ignoreDiscriminator
         'created': (new Date(json['created'])),
         'accepted': json['accepted'],
         '_package': json['package'],
+        'language': LanguageEnumFromJSON(json['language']),
         'description': json['description'],
         'tournament': json['tournament'],
     };

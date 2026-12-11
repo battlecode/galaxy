@@ -1,5 +1,5 @@
 import type React from "react";
-import { StatusBccEnum } from "../../../api/_autogen";
+import { StatusBccEnum, type Submission } from "../../../api/_autogen";
 import { useEpisodeId } from "contexts/EpisodeContext";
 import {
   useDownloadSubmission,
@@ -11,6 +11,8 @@ import Table from "../../Table";
 import TableBottom from "../../TableBottom";
 import Button from "components/elements/Button";
 import { useQueryClient } from "@tanstack/react-query";
+import { useEpisodeInfo } from "api/episode/useEpisode";
+import { LANGUAGE_LABELS, allowsLanguageChoice } from "utils/language";
 
 const SubmissionStatusDisplays: Record<StatusBccEnum, string> = {
   [StatusBccEnum.New]: "Created",
@@ -37,6 +39,9 @@ const SubHistoryTable: React.FC<SubHistoryTableProps> = ({
   const submissions = useSubmissionsList({ episodeId, page }, queryClient);
 
   const downloadSubmission = useDownloadSubmission({ episodeId });
+
+  const episode = useEpisodeInfo({ id: episodeId });
+  const showLanguage = episode.isSuccess && allowsLanguageChoice(episode.data);
 
   return (
     <Table
@@ -80,6 +85,16 @@ const SubHistoryTable: React.FC<SubHistoryTableProps> = ({
           key: "package",
           value: (sub) => sub._package,
         },
+        ...(showLanguage
+          ? [
+              {
+                header: "Language",
+                key: "language",
+                value: (sub: Submission) =>
+                  LANGUAGE_LABELS[sub.language ?? episode.data.language],
+              },
+            ]
+          : []),
         {
           header: "Submitter",
           key: "submitter",

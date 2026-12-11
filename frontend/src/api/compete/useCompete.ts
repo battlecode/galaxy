@@ -287,6 +287,7 @@ export const useUploadSubmission = (
     mutationFn: async ({
       episodeId,
       _package,
+      language,
       description,
       sourceCode,
     }: CompeteSubmissionCreateRequest) => {
@@ -294,6 +295,7 @@ export const useUploadSubmission = (
         const result = await uploadSubmission({
           episodeId,
           _package,
+          language,
           description,
           sourceCode,
         });
