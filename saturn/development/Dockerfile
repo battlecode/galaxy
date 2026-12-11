@@ -2,13 +2,12 @@
 FROM golang:1.23
 
 # Install Google Cloud SDK
+# (google-cloud-sdk* packages were renamed to google-cloud-cli*)
 RUN apt-get update && apt-get install -y curl gnupg rlwrap && \
-    echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] http://packages.cloud.google.com/apt cloud-sdk main" | tee -a /etc/apt/sources.list.d/google-cloud-sdk.list && \
-    curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | apt-key --keyring /usr/share/keyrings/cloud.google.gpg add - && \
-    apt-get update && apt-get install -y google-cloud-sdk google-cloud-sdk-pubsub-emulator
-
-# Install Pub/Sub emulator
-RUN apt-get install google-cloud-cli-pubsub-emulator
+    echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" | tee /etc/apt/sources.list.d/google-cloud-sdk.list && \
+    curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg && \
+    apt-get update && apt-get install -y google-cloud-cli google-cloud-cli-pubsub-emulator && \
+    rm -rf /var/lib/apt/lists/*
 
 # Set the working directory
 WORKDIR /app

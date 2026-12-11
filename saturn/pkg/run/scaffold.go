@@ -57,7 +57,7 @@ func (m *ScaffoldMultiplexer) runTask(
 		if err != nil {
 			return fmt.Errorf("NewScaffold: %v", err)
 		}
-		scaffold.gitAuth = m.gitAuth
+		scaffold.gitAuth = gitAuthFor(payload.Episode.Scaffold, m.gitAuth)
 		m.scaffolds[payload.Episode.Name] = scaffold
 	}
 	return runner(ctx, scaffold)
@@ -215,14 +215,21 @@ func (s *Scaffold) initContainer(ctx context.Context) error {
 		ReadOnlyRootFS: true,
 		Mounts: []string{
 			fmt.Sprintf("%s:/workspace:rw", scaffoldHostPath),
-			"tmpfs:/tmp:noexec,nosuid,size=1g",                 // Writable temp directory
-			"tmpfs:/workspace/.gradle:noexec,nosuid,size=512m", // Gradle cache
+			// mode=1777: the tmpfs is created root-owned, but the container runs as the battlecode user
+			"tmpfs:/tmp:noexec,nosuid,size=1g,mode=1777",                 // Writable temp directory
+			"tmpfs:/workspace/.gradle:noexec,nosuid,size=512m,mode=1777", // Gradle cache
+			// Exec-able scratch space for WASM: the engine's runtime loads a native
+			// library from java.io.tmpdir, and cargo runs build scripts from here.
+			fmt.Sprintf("tmpfs:%s:exec,nosuid,size=2g,mode=1777", containerExecTmp),
 		},
 		CapabilitiesToDrop: []string{"ALL"},
 		CapabilitiesToAdd:  []string{"CHOWN", "SETUID", "SETGID", "DAC_OVERRIDE"},
 		User:               "battlecode", // Run as non-root user
-		Env:                append(os.Environ(), "GRADLE_USER_HOME=/tmp/.gradle"),
-		Entrypoint:         []string{}, // Override image's ENTRYPOINT (./saturn) to allow exec commands
+		Env: append(os.Environ(),
+			"GRADLE_USER_HOME=/tmp/.gradle",
+			"JAVA_TOOL_OPTIONS=-Djava.io.tmpdir="+containerExecTmp,
+		),
+		Entrypoint: []string{}, // Override image's ENTRYPOINT (./saturn) to allow exec commands
 	}
 
 	containerID, err := s.containerRuntime.CreateContainer(ctx, config)
@@ -319,6 +326,15 @@ func (s *Scaffold) Refresh(ctx context.Context) error {
 func cloneGit(ctx context.Context, url, root string, auth transport.AuthMethod) (*git.Repository, error) {
 	return git.PlainCloneContext(ctx, root, false, &git.CloneOptions{
 		URL:  url,
-		Auth: auth,
+		Auth: gitAuthFor(url, auth),
 	})
+}
+
+// gitAuthFor drops HTTP credentials for local scaffolds (used in development),
+// which go-git's file transport rejects.
+func gitAuthFor(url string, auth transport.AuthMethod) transport.AuthMethod {
+	if strings.HasPrefix(url, "/") || strings.HasPrefix(url, "file://") {
+		return nil
+	}
+	return auth
 }

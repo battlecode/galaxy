@@ -1,0 +1,869 @@
+package root:component;
+
+world root {
+  import wasi:io/poll@0.2.4;
+  import wasi:clocks/monotonic-clock@0.2.4;
+  import wasi:clocks/wall-clock@0.2.4;
+  import wasi:random/random@0.2.4;
+  import wasi:io/error@0.2.4;
+  import wasi:io/streams@0.2.4;
+  import wasi:cli/stdout@0.2.4;
+  import wasi:cli/stderr@0.2.4;
+  import wasi:cli/stdin@0.2.4;
+  import wasi:cli/environment@0.2.4;
+  import wasi:cli/exit@0.2.4;
+  import wasi:cli/terminal-input@0.2.4;
+  import wasi:cli/terminal-output@0.2.4;
+  import wasi:cli/terminal-stdin@0.2.4;
+  import wasi:cli/terminal-stdout@0.2.4;
+  import wasi:cli/terminal-stderr@0.2.4;
+  import wasi:filesystem/types@0.2.4;
+  import wasi:filesystem/preopens@0.2.4;
+  import wasi:sockets/network@0.2.4;
+  import wasi:sockets/instance-network@0.2.4;
+  import wasi:sockets/udp@0.2.4;
+  import wasi:sockets/udp-create-socket@0.2.4;
+  import wasi:sockets/tcp@0.2.4;
+  import wasi:sockets/tcp-create-socket@0.2.4;
+  import wasi:sockets/ip-name-lookup@0.2.4;
+  import battlecode:bot-controller/types@2026.1.0;
+  import battlecode:bot-controller/controller@2026.1.0;
+
+  export exports: interface {
+    record function {
+      protocol: string,
+      name: string,
+    }
+
+    record %constructor {
+      module: string,
+      protocol: string,
+    }
+
+    record %static {
+      module: string,
+      protocol: string,
+      name: string,
+    }
+
+    variant function-export-kind {
+      freestanding(function),
+      %constructor(%constructor),
+      method(string),
+      %static(%static),
+    }
+
+    variant return-style {
+      none,
+      normal,
+      %result,
+    }
+
+    record function-export {
+      kind: function-export-kind,
+      return-style: return-style,
+    }
+
+    record %resource {
+      %package: string,
+      name: string,
+    }
+
+    record %record {
+      %package: string,
+      name: string,
+      fields: list<string>,
+    }
+
+    record %flags {
+      %package: string,
+      name: string,
+      u32-count: u32,
+    }
+
+    record %tuple {
+      count: u32,
+    }
+
+    record case {
+      name: string,
+      has-payload: bool,
+    }
+
+    record %variant {
+      %package: string,
+      name: string,
+      cases: list<case>,
+    }
+
+    record %enum {
+      %package: string,
+      name: string,
+      count: u32,
+    }
+
+    enum option-kind {
+      non-nesting,
+      nesting,
+    }
+
+    record result-record {
+      has-ok: bool,
+      has-err: bool,
+    }
+
+    record symbols {
+      exports: list<function-export>,
+      resources: list<%resource>,
+      records: list<%record>,
+      %flags: list<%flags>,
+      tuples: list<%tuple>,
+      variants: list<%variant>,
+      enums: list<%enum>,
+      options: list<option-kind>,
+      results: list<result-record>,
+    }
+
+    init: func(app-name: string, symbols: symbols, stub-wasi: bool) -> result<_, string>;
+  }
+  export init: func();
+  export play-turn: func();
+}
+package wasi:io@0.2.4 {
+  interface poll {
+    resource pollable {
+      block: func();
+    }
+
+    poll: func(in: list<borrow<pollable>>) -> list<u32>;
+  }
+  interface error {
+    resource error;
+  }
+  interface streams {
+    use error.{error};
+    use poll.{pollable};
+
+    resource output-stream {
+      check-write: func() -> result<u64, stream-error>;
+      write: func(contents: list<u8>) -> result<_, stream-error>;
+      blocking-write-and-flush: func(contents: list<u8>) -> result<_, stream-error>;
+      blocking-flush: func() -> result<_, stream-error>;
+      subscribe: func() -> pollable;
+    }
+
+    variant stream-error {
+      last-operation-failed(error),
+      closed,
+    }
+
+    resource input-stream {
+      read: func(len: u64) -> result<list<u8>, stream-error>;
+      subscribe: func() -> pollable;
+    }
+  }
+}
+
+
+package wasi:clocks@0.2.4 {
+  interface monotonic-clock {
+    use wasi:io/poll@0.2.4.{pollable};
+
+    type duration = u64;
+
+    type instant = u64;
+
+    now: func() -> instant;
+
+    resolution: func() -> duration;
+
+    subscribe-instant: func(when: instant) -> pollable;
+
+    subscribe-duration: func(when: duration) -> pollable;
+  }
+  interface wall-clock {
+    record datetime {
+      seconds: u64,
+      nanoseconds: u32,
+    }
+
+    now: func() -> datetime;
+
+    resolution: func() -> datetime;
+  }
+}
+
+
+package wasi:random@0.2.4 {
+  interface random {
+    get-random-bytes: func(len: u64) -> list<u8>;
+  }
+}
+
+
+package wasi:cli@0.2.4 {
+  interface stdout {
+    use wasi:io/streams@0.2.4.{output-stream};
+
+    get-stdout: func() -> output-stream;
+  }
+  interface stderr {
+    use wasi:io/streams@0.2.4.{output-stream};
+
+    get-stderr: func() -> output-stream;
+  }
+  interface stdin {
+    use wasi:io/streams@0.2.4.{input-stream};
+
+    get-stdin: func() -> input-stream;
+  }
+  interface environment {
+    get-environment: func() -> list<tuple<string, string>>;
+
+    get-arguments: func() -> list<string>;
+  }
+  interface exit {
+    exit: func(status: result);
+  }
+  interface terminal-input {
+    resource terminal-input;
+  }
+  interface terminal-output {
+    resource terminal-output;
+  }
+  interface terminal-stdin {
+    use terminal-input.{terminal-input};
+
+    get-terminal-stdin: func() -> option<terminal-input>;
+  }
+  interface terminal-stdout {
+    use terminal-output.{terminal-output};
+
+    get-terminal-stdout: func() -> option<terminal-output>;
+  }
+  interface terminal-stderr {
+    use terminal-output.{terminal-output};
+
+    get-terminal-stderr: func() -> option<terminal-output>;
+  }
+}
+
+
+package wasi:filesystem@0.2.4 {
+  interface types {
+    use wasi:io/streams@0.2.4.{input-stream, output-stream};
+    use wasi:clocks/wall-clock@0.2.4.{datetime};
+
+    resource descriptor {
+      read-via-stream: func(offset: filesize) -> result<input-stream, error-code>;
+      write-via-stream: func(offset: filesize) -> result<output-stream, error-code>;
+      append-via-stream: func() -> result<output-stream, error-code>;
+      advise: func(offset: filesize, length: filesize, advice: advice) -> result<_, error-code>;
+      sync-data: func() -> result<_, error-code>;
+      get-flags: func() -> result<descriptor-flags, error-code>;
+      set-size: func(size: filesize) -> result<_, error-code>;
+      set-times: func(data-access-timestamp: new-timestamp, data-modification-timestamp: new-timestamp) -> result<_, error-code>;
+      read: func(length: filesize, offset: filesize) -> result<tuple<list<u8>, bool>, error-code>;
+      write: func(buffer: list<u8>, offset: filesize) -> result<filesize, error-code>;
+      read-directory: func() -> result<directory-entry-stream, error-code>;
+      sync: func() -> result<_, error-code>;
+      create-directory-at: func(path: string) -> result<_, error-code>;
+      stat: func() -> result<descriptor-stat, error-code>;
+      stat-at: func(path-flags: path-flags, path: string) -> result<descriptor-stat, error-code>;
+      set-times-at: func(path-flags: path-flags, path: string, data-access-timestamp: new-timestamp, data-modification-timestamp: new-timestamp) -> result<_, error-code>;
+      link-at: func(old-path-flags: path-flags, old-path: string, new-descriptor: borrow<descriptor>, new-path: string) -> result<_, error-code>;
+      open-at: func(path-flags: path-flags, path: string, open-flags: open-flags, %flags: descriptor-flags) -> result<descriptor, error-code>;
+      readlink-at: func(path: string) -> result<string, error-code>;
+      remove-directory-at: func(path: string) -> result<_, error-code>;
+      rename-at: func(old-path: string, new-descriptor: borrow<descriptor>, new-path: string) -> result<_, error-code>;
+      symlink-at: func(old-path: string, new-path: string) -> result<_, error-code>;
+      unlink-file-at: func(path: string) -> result<_, error-code>;
+      metadata-hash: func() -> result<metadata-hash-value, error-code>;
+      metadata-hash-at: func(path-flags: path-flags, path: string) -> result<metadata-hash-value, error-code>;
+    }
+
+    resource directory-entry-stream {
+      read-directory-entry: func() -> result<option<directory-entry>, error-code>;
+    }
+
+    type filesize = u64;
+
+    enum error-code {
+      access,
+      would-block,
+      already,
+      bad-descriptor,
+      busy,
+      deadlock,
+      quota,
+      exist,
+      file-too-large,
+      illegal-byte-sequence,
+      in-progress,
+      interrupted,
+      invalid,
+      io,
+      is-directory,
+      loop,
+      too-many-links,
+      message-size,
+      name-too-long,
+      no-device,
+      no-entry,
+      no-lock,
+      insufficient-memory,
+      insufficient-space,
+      not-directory,
+      not-empty,
+      not-recoverable,
+      unsupported,
+      no-tty,
+      no-such-device,
+      overflow,
+      not-permitted,
+      pipe,
+      read-only,
+      invalid-seek,
+      text-file-busy,
+      cross-device,
+    }
+
+    enum advice {
+      normal,
+      sequential,
+      random,
+      will-need,
+      dont-need,
+      no-reuse,
+    }
+
+    flags descriptor-flags {
+      read,
+      write,
+      file-integrity-sync,
+      data-integrity-sync,
+      requested-write-sync,
+      mutate-directory,
+    }
+
+    variant new-timestamp {
+      no-change,
+      now,
+      timestamp(datetime),
+    }
+
+    enum descriptor-type {
+      unknown,
+      block-device,
+      character-device,
+      directory,
+      fifo,
+      symbolic-link,
+      regular-file,
+      socket,
+    }
+
+    type link-count = u64;
+
+    record descriptor-stat {
+      %type: descriptor-type,
+      link-count: link-count,
+      size: filesize,
+      data-access-timestamp: option<datetime>,
+      data-modification-timestamp: option<datetime>,
+      status-change-timestamp: option<datetime>,
+    }
+
+    flags path-flags {
+      symlink-follow,
+    }
+
+    flags open-flags {
+      create,
+      directory,
+      exclusive,
+      truncate,
+    }
+
+    record metadata-hash-value {
+      lower: u64,
+      upper: u64,
+    }
+
+    record directory-entry {
+      %type: descriptor-type,
+      name: string,
+    }
+  }
+  interface preopens {
+    use types.{descriptor};
+
+    get-directories: func() -> list<tuple<descriptor, string>>;
+  }
+}
+
+
+package wasi:sockets@0.2.4 {
+  interface network {
+    resource network;
+
+    type ipv4-address = tuple<u8, u8, u8, u8>;
+
+    record ipv4-socket-address {
+      port: u16,
+      address: ipv4-address,
+    }
+
+    type ipv6-address = tuple<u16, u16, u16, u16, u16, u16, u16, u16>;
+
+    record ipv6-socket-address {
+      port: u16,
+      flow-info: u32,
+      address: ipv6-address,
+      scope-id: u32,
+    }
+
+    variant ip-socket-address {
+      ipv4(ipv4-socket-address),
+      ipv6(ipv6-socket-address),
+    }
+
+    enum error-code {
+      unknown,
+      access-denied,
+      not-supported,
+      invalid-argument,
+      out-of-memory,
+      timeout,
+      concurrency-conflict,
+      not-in-progress,
+      would-block,
+      invalid-state,
+      new-socket-limit,
+      address-not-bindable,
+      address-in-use,
+      remote-unreachable,
+      connection-refused,
+      connection-reset,
+      connection-aborted,
+      datagram-too-large,
+      name-unresolvable,
+      temporary-resolver-failure,
+      permanent-resolver-failure,
+    }
+
+    variant ip-address {
+      ipv4(ipv4-address),
+      ipv6(ipv6-address),
+    }
+
+    enum ip-address-family {
+      ipv4,
+      ipv6,
+    }
+  }
+  interface instance-network {
+    use network.{network};
+
+    instance-network: func() -> network;
+  }
+  interface udp {
+    use network.{network, ip-socket-address, error-code};
+    use wasi:io/poll@0.2.4.{pollable};
+
+    resource udp-socket {
+      start-bind: func(network: borrow<network>, local-address: ip-socket-address) -> result<_, error-code>;
+      finish-bind: func() -> result<_, error-code>;
+      %stream: func(remote-address: option<ip-socket-address>) -> result<tuple<incoming-datagram-stream, outgoing-datagram-stream>, error-code>;
+      local-address: func() -> result<ip-socket-address, error-code>;
+      remote-address: func() -> result<ip-socket-address, error-code>;
+      unicast-hop-limit: func() -> result<u8, error-code>;
+      set-unicast-hop-limit: func(value: u8) -> result<_, error-code>;
+      receive-buffer-size: func() -> result<u64, error-code>;
+      set-receive-buffer-size: func(value: u64) -> result<_, error-code>;
+      send-buffer-size: func() -> result<u64, error-code>;
+      set-send-buffer-size: func(value: u64) -> result<_, error-code>;
+      subscribe: func() -> pollable;
+    }
+
+    resource incoming-datagram-stream {
+      receive: func(max-results: u64) -> result<list<incoming-datagram>, error-code>;
+      subscribe: func() -> pollable;
+    }
+
+    resource outgoing-datagram-stream {
+      check-send: func() -> result<u64, error-code>;
+      send: func(datagrams: list<outgoing-datagram>) -> result<u64, error-code>;
+      subscribe: func() -> pollable;
+    }
+
+    record incoming-datagram {
+      data: list<u8>,
+      remote-address: ip-socket-address,
+    }
+
+    record outgoing-datagram {
+      data: list<u8>,
+      remote-address: option<ip-socket-address>,
+    }
+  }
+  interface udp-create-socket {
+    use network.{ip-address-family};
+    use udp.{udp-socket};
+    use network.{error-code};
+
+    create-udp-socket: func(address-family: ip-address-family) -> result<udp-socket, error-code>;
+  }
+  interface tcp {
+    use network.{network, ip-socket-address, error-code};
+    use wasi:io/streams@0.2.4.{input-stream, output-stream};
+    use wasi:clocks/monotonic-clock@0.2.4.{duration};
+    use wasi:io/poll@0.2.4.{pollable};
+
+    resource tcp-socket {
+      start-bind: func(network: borrow<network>, local-address: ip-socket-address) -> result<_, error-code>;
+      finish-bind: func() -> result<_, error-code>;
+      start-connect: func(network: borrow<network>, remote-address: ip-socket-address) -> result<_, error-code>;
+      finish-connect: func() -> result<tuple<input-stream, output-stream>, error-code>;
+      start-listen: func() -> result<_, error-code>;
+      finish-listen: func() -> result<_, error-code>;
+      accept: func() -> result<tuple<tcp-socket, input-stream, output-stream>, error-code>;
+      local-address: func() -> result<ip-socket-address, error-code>;
+      remote-address: func() -> result<ip-socket-address, error-code>;
+      is-listening: func() -> bool;
+      set-listen-backlog-size: func(value: u64) -> result<_, error-code>;
+      keep-alive-enabled: func() -> result<bool, error-code>;
+      set-keep-alive-enabled: func(value: bool) -> result<_, error-code>;
+      keep-alive-idle-time: func() -> result<duration, error-code>;
+      set-keep-alive-idle-time: func(value: duration) -> result<_, error-code>;
+      keep-alive-interval: func() -> result<duration, error-code>;
+      set-keep-alive-interval: func(value: duration) -> result<_, error-code>;
+      keep-alive-count: func() -> result<u32, error-code>;
+      set-keep-alive-count: func(value: u32) -> result<_, error-code>;
+      hop-limit: func() -> result<u8, error-code>;
+      set-hop-limit: func(value: u8) -> result<_, error-code>;
+      receive-buffer-size: func() -> result<u64, error-code>;
+      set-receive-buffer-size: func(value: u64) -> result<_, error-code>;
+      send-buffer-size: func() -> result<u64, error-code>;
+      set-send-buffer-size: func(value: u64) -> result<_, error-code>;
+      subscribe: func() -> pollable;
+      shutdown: func(shutdown-type: shutdown-type) -> result<_, error-code>;
+    }
+
+    enum shutdown-type {
+      receive,
+      send,
+      both,
+    }
+  }
+  interface tcp-create-socket {
+    use network.{ip-address-family};
+    use tcp.{tcp-socket};
+    use network.{error-code};
+
+    create-tcp-socket: func(address-family: ip-address-family) -> result<tcp-socket, error-code>;
+  }
+  interface ip-name-lookup {
+    use network.{ip-address, error-code};
+    use wasi:io/poll@0.2.4.{pollable};
+    use network.{network};
+
+    resource resolve-address-stream {
+      resolve-next-address: func() -> result<option<ip-address>, error-code>;
+      subscribe: func() -> pollable;
+    }
+
+    resolve-addresses: func(network: borrow<network>, name: string) -> result<resolve-address-stream, error-code>;
+  }
+}
+
+
+package battlecode:bot-controller@2026.1.0 {
+  interface types {
+    enum team {
+      a,
+      b,
+      neutral,
+    }
+
+    record map-location {
+      x: s32,
+      y: s32,
+    }
+
+    enum direction {
+      north,
+      northeast,
+      east,
+      southeast,
+      south,
+      southwest,
+      west,
+      northwest,
+      center,
+    }
+
+    enum unit-type {
+      baby-rat,
+      rat-king,
+      cat,
+    }
+
+    record carried-robot-info {
+      id: s32,
+      team: team,
+      unit-type: unit-type,
+      health: s32,
+      location: map-location,
+      direction: direction,
+      chirality: s32,
+      cheese-amount: s32,
+    }
+
+    record robot-info {
+      id: s32,
+      team: team,
+      unit-type: unit-type,
+      health: s32,
+      location: map-location,
+      direction: direction,
+      chirality: s32,
+      cheese-amount: s32,
+      carrying: option<carried-robot-info>,
+    }
+
+    enum game-action-exception-type {
+      internal-error,
+      not-enough-resource,
+      cant-move-there,
+      is-not-ready,
+      cant-sense-that,
+      out-of-range,
+      cant-do-that,
+      no-robot-there,
+      round-out-of-range,
+    }
+
+    record game-action-error {
+      kind: game-action-exception-type,
+      message: string,
+    }
+
+    enum trap-type {
+      rat-trap,
+      cat-trap,
+      none,
+    }
+
+    record map-info {
+      location: map-location,
+      is-passable: bool,
+      flying-robot: option<robot-info>,
+      is-wall: bool,
+      is-dirt: bool,
+      cheese-amount: s32,
+      trap: trap-type,
+      has-cheese-mine: bool,
+    }
+
+    record message {
+      bytes: s32,
+      sender-id: s32,
+      round: s32,
+      source: map-location,
+    }
+  }
+  interface controller {
+    use types.{team, map-location, direction, unit-type, robot-info, game-action-error, map-info, message};
+
+    get-round-num: func() -> s32;
+
+    get-map-width: func() -> s32;
+
+    get-map-height: func() -> s32;
+
+    is-cooperation: func() -> bool;
+
+    get-backstabbing-team: func() -> option<team>;
+
+    get-number-cat-traps: func() -> s32;
+
+    get-number-rat-traps: func() -> s32;
+
+    get-id: func() -> s32;
+
+    get-team: func() -> team;
+
+    get-location: func() -> map-location;
+
+    get-all-part-locations: func() -> list<map-location>;
+
+    get-direction: func() -> direction;
+
+    get-health: func() -> s32;
+
+    get-raw-cheese: func() -> s32;
+
+    get-global-cheese: func() -> s32;
+
+    get-all-cheese: func() -> s32;
+
+    get-dirt: func() -> s32;
+
+    get-type: func() -> unit-type;
+
+    get-carrying: func() -> option<robot-info>;
+
+    is-being-thrown: func() -> bool;
+
+    is-being-carried: func() -> bool;
+
+    on-the-map: func(loc: map-location) -> bool;
+
+    can-sense-location: func(loc: map-location) -> bool;
+
+    is-location-occupied: func(loc: map-location) -> result<bool, game-action-error>;
+
+    can-sense-robot-at-location: func(loc: map-location) -> bool;
+
+    sense-robot-at-location: func(loc: map-location) -> result<option<robot-info>, game-action-error>;
+
+    can-sense-robot: func(id: s32) -> bool;
+
+    sense-robot: func(id: s32) -> result<robot-info, game-action-error>;
+
+    sense-nearby-robots: func() -> list<robot-info>;
+
+    sense-nearby-robots-within: func(radius-squared: s32) -> result<list<robot-info>, game-action-error>;
+
+    sense-nearby-robots-within-team: func(radius-squared: s32, team: option<team>) -> result<list<robot-info>, game-action-error>;
+
+    sense-nearby-robots-at: func(center: map-location, radius-squared: s32, team: option<team>) -> result<list<robot-info>, game-action-error>;
+
+    sense-passability: func(loc: map-location) -> result<bool, game-action-error>;
+
+    sense-map-info: func(loc: map-location) -> result<map-info, game-action-error>;
+
+    sense-nearby-map-infos: func() -> list<map-info>;
+
+    sense-nearby-map-infos-within: func(radius-squared: s32) -> result<list<map-info>, game-action-error>;
+
+    sense-nearby-map-infos-at: func(center: map-location) -> result<list<map-info>, game-action-error>;
+
+    sense-nearby-map-infos-at-within: func(center: map-location, radius-squared: s32) -> result<list<map-info>, game-action-error>;
+
+    adjacent-location: func(dir: direction) -> map-location;
+
+    get-all-locations-within-radius-squared: func(center: map-location, radius-squared: s32) -> result<list<map-location>, game-action-error>;
+
+    is-action-ready: func() -> bool;
+
+    get-action-cooldown-turns: func() -> s32;
+
+    is-movement-ready: func() -> bool;
+
+    is-turning-ready: func() -> bool;
+
+    get-movement-cooldown-turns: func() -> s32;
+
+    get-turning-cooldown-turns: func() -> s32;
+
+    can-move-forward: func() -> bool;
+
+    can-move: func(dir: direction) -> bool;
+
+    move-forward: func() -> result<_, game-action-error>;
+
+    move: func(dir: direction) -> result<_, game-action-error>;
+
+    can-turn: func() -> bool;
+
+    can-turn-to: func(dir: direction) -> bool;
+
+    turn: func(dir: direction) -> result<_, game-action-error>;
+
+    get-current-rat-cost: func() -> s32;
+
+    can-build-rat: func(loc: map-location) -> bool;
+
+    build-rat: func(loc: map-location) -> result<_, game-action-error>;
+
+    can-become-rat-king: func() -> bool;
+
+    become-rat-king: func() -> result<_, game-action-error>;
+
+    can-place-dirt: func(loc: map-location) -> bool;
+
+    place-dirt: func(loc: map-location) -> result<_, game-action-error>;
+
+    can-remove-dirt: func(loc: map-location) -> bool;
+
+    remove-dirt: func(loc: map-location) -> result<_, game-action-error>;
+
+    can-place-rat-trap: func(loc: map-location) -> bool;
+
+    place-rat-trap: func(loc: map-location) -> result<_, game-action-error>;
+
+    can-remove-rat-trap: func(loc: map-location) -> bool;
+
+    remove-rat-trap: func(loc: map-location) -> result<_, game-action-error>;
+
+    can-place-cat-trap: func(loc: map-location) -> bool;
+
+    place-cat-trap: func(loc: map-location) -> result<_, game-action-error>;
+
+    can-remove-cat-trap: func(loc: map-location) -> bool;
+
+    remove-cat-trap: func(loc: map-location) -> result<_, game-action-error>;
+
+    can-pick-up-cheese: func(loc: map-location) -> bool;
+
+    pick-up-cheese: func(loc: map-location) -> result<_, game-action-error>;
+
+    pick-up-cheese-amount: func(loc: map-location, pick-up-amount: s32) -> result<_, game-action-error>;
+
+    can-transfer-cheese: func(loc: map-location, amount: s32) -> bool;
+
+    transfer-cheese: func(loc: map-location, amount: s32) -> result<_, game-action-error>;
+
+    can-attack: func(loc: map-location) -> bool;
+
+    can-attack-with-cheese: func(loc: map-location, cheese-amount: s32) -> bool;
+
+    attack: func(loc: map-location) -> result<_, game-action-error>;
+
+    attack-with-cheese: func(loc: map-location, cheese-amount: s32) -> result<_, game-action-error>;
+
+    squeak: func(message-content: s32) -> bool;
+
+    read-squeaks: func(round-num: s32) -> list<message>;
+
+    write-shared-array: func(index: s32, value: s32) -> result<_, game-action-error>;
+
+    read-shared-array: func(index: s32) -> result<s32, game-action-error>;
+
+    can-throw-rat: func() -> bool;
+
+    throw-rat: func() -> result<_, game-action-error>;
+
+    can-drop-rat: func(dir: direction) -> bool;
+
+    drop-rat: func(dir: direction) -> result<_, game-action-error>;
+
+    can-carry-rat: func(loc: map-location) -> bool;
+
+    carry-rat: func(loc: map-location) -> result<_, game-action-error>;
+
+    disintegrate: func();
+
+    resign: func();
+
+    set-indicator-string: func(s: string);
+
+    set-indicator-dot: func(loc: map-location, red: s32, green: s32, blue: s32) -> result<_, game-action-error>;
+
+    set-indicator-line: func(start-loc: map-location, end-loc: map-location, red: s32, green: s32, blue: s32) -> result<_, game-action-error>;
+
+    set-timeline-marker: func(label: string, red: s32, green: s32, blue: s32);
+  }
+}

@@ -1,0 +1,14 @@
+# Not a bot. This crate lists the crates Rust submissions may depend on;
+# the Dockerfile runs `cargo vendor` on it so bots build offline on Saturn.
+# Add a dependency here (and rebuild the image) to make it available to teams.
+[package]
+name = "battlecode-rust-vendor"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = "0.64"

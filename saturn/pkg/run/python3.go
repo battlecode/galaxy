@@ -128,6 +128,14 @@ func (s *Python3Scaffold) VerifySubmission() *Step {
 					"accepted": false,
 				})
 			}
+			// Python-only episodes run bots natively; other languages need a
+			// Java (WASM-capable) episode.
+			if lang := arg.Details.(CompileRequest).Language; lang != "" && lang != saturn.Python3 {
+				log.Ctx(ctx).Debug().Msgf("Language %q is not supported in this episode.", lang)
+				arg.Finisher.Finish(saturn.TaskCompleted, map[string]interface{}{
+					"accepted": false,
+				})
+			}
 			out, err := s.Scaffold.RunIsolatedCommand(
 				ctx,
 				[]string{},

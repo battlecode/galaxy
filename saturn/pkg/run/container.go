@@ -1,6 +1,7 @@
 package run
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/mount"
 	"github.com/docker/docker/client"
+	"github.com/docker/docker/pkg/stdcopy"
 	"github.com/rs/zerolog/log"
 )
 
@@ -210,9 +212,11 @@ func (d *DockerRuntime) ExecCommand(ctx context.Context, containerID string, env
 	}
 	defer attachResp.Close()
 
-	// Read all output
-	output, err := io.ReadAll(attachResp.Reader)
-	if err != nil {
+	// Read all output. Without a TTY, Docker multiplexes stdout and stderr
+	// into frames with 8-byte headers; demultiplex them into one stream so
+	// the headers don't corrupt logs or the line-anchored winner regex.
+	var output bytes.Buffer
+	if _, err := stdcopy.StdCopy(&output, &output, attachResp.Reader); err != nil {
 		return "", fmt.Errorf("failed to read exec output: %w", err)
 	}
 
@@ -223,10 +227,10 @@ func (d *DockerRuntime) ExecCommand(ctx context.Context, containerID string, env
 	}
 
 	if inspectResp.ExitCode != 0 {
-		return string(output), fmt.Errorf("command exited with code %d", inspectResp.ExitCode)
+		return output.String(), fmt.Errorf("command exited with code %d", inspectResp.ExitCode)
 	}
 
-	return string(output), nil
+	return output.String(), nil
 }
 
 func (d *DockerRuntime) StopContainer(ctx context.Context, containerID string, timeoutSeconds int) error {

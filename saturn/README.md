@@ -316,6 +316,44 @@ Saturn supports three language environments:
 - **Installation:** Custom from python:3.12-slim-bookworm
 - **Test File:** `test-data/source/py3.zip`
 
+### WebAssembly: Python, C++, Rust (Java 21 episodes)
+
+In a Java 21 episode, each submission carries its own `language` (`java21`, `py3`,
+`rust` or `cpp`; empty means the episode's language). Java bots run natively as
+before. Every other language is compiled on Saturn into a WebAssembly component that
+the Java engine runs through the scaffold's WIT interface, so teams in different
+languages can play each other.
+
+- **Interface:** the scaffold must ship its WIT package in `wit/` (world
+  `bot-controller`, exporting `init` and `play-turn`). Saturn fails the task as
+  retryable if it is missing.
+- **Compile:** `wasm/build-bot.sh` runs in the isolated container. It copies the
+  submitted package to an exec-able tmpfs (`/workspace/.exec`) and builds it:
+  - **Rust:** the package is a cargo crate (`crate-type = ["cdylib"]`) that calls
+    `wit_bindgen::generate!({ world: "bot-controller", path: "wit" })`. Saturn
+    replaces its `wit/` with the scaffold's. Builds run offline against the crates
+    vendored from `wasm/rust-vendor-template` (add crates there to allow them).
+  - **C++:** every `.c/.cc/.cpp/.cxx` file is compiled with wasi-sdk against
+    `bot_controller.h`, which `wit-bindgen c` generates. The bot defines
+    `exports_bot_controller_init` and `exports_bot_controller_play_turn`.
+  - **Python:** `<package>/bot.py` defines `class WitWorld(wit_world.WitWorld)`,
+    which componentize-py packages together with CPython (about 18 MB per bot).
+- **Validation:** `wasm-tools` checks that the component is valid, exports `init`
+  and `play-turn`, and imports only `battlecode:*` and `wasi:*` interfaces.
+  Failures are reported as `accepted: false` with the build log.
+- **Binary:** a zip containing just `bot.wasm`.
+- **Execute:** Saturn passes `-PlanguageA/B` (`java`, `python`, `rust` or `cpp`) and
+  `-PclassLocationA/B=data/<A|B>/bot.wasm` to `./gradlew run`. The engine must accept
+  these language names and load the component from that path. The JVM's
+  `java.io.tmpdir` points at the exec-able tmpfs so the WASM runtime can load its
+  native library.
+- **Toolchain versions:** pinned as build args in `Dockerfile` (Rust, wasi-sdk,
+  wasm-tools, wit-bindgen, componentize-py). componentize-py 0.26.0 panics on any
+  world, so stay on 0.25.x until a fixed release.
+- **Example bots:** `wasm/examples/` (`make dev-test-data` zips them and builds a
+  local scaffold with `wasm/examples/wit`, last season's WIT as a stand-in). Test
+  with `make dev-compile-rust`, `dev-compile-cpp` and `dev-compile-py-wasm`.
+
 ---
 
 ## Troubleshooting

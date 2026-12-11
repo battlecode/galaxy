@@ -1,0 +1,52 @@
+package root:component;
+
+world root {
+  import battlecode:bot-controller/types@2026.1.0;
+  import battlecode:bot-controller/controller@2026.1.0;
+
+  export init: func();
+  export play-turn: func();
+}
+package battlecode:bot-controller@2026.1.0 {
+  interface types {
+    enum direction {
+      north,
+      northeast,
+      east,
+      southeast,
+      south,
+      southwest,
+      west,
+      northwest,
+      center,
+    }
+
+    enum game-action-exception-type {
+      internal-error,
+      not-enough-resource,
+      cant-move-there,
+      is-not-ready,
+      cant-sense-that,
+      out-of-range,
+      cant-do-that,
+      no-robot-there,
+      round-out-of-range,
+    }
+
+    record game-action-error {
+      kind: game-action-exception-type,
+      message: string,
+    }
+  }
+  interface controller {
+    use types.{direction, game-action-error};
+
+    get-round-num: func() -> s32;
+
+    get-id: func() -> s32;
+
+    can-move: func(dir: direction) -> bool;
+
+    move: func(dir: direction) -> result<_, game-action-error>;
+  }
+}

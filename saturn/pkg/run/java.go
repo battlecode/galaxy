@@ -19,6 +19,8 @@ type JavaScaffold struct {
 	Scaffold
 	matchOutputs map[*StepArguments]string
 	javaEnv      []string
+	language     saturn.Language
+	wasm         wasmPaths
 }
 
 func NewJavaScaffold(ctx context.Context, episode saturn.Episode, repo *git.Repository, root string, javaPath string, onSaturn bool, executionImage string) (*JavaScaffold, error) {
@@ -26,6 +28,8 @@ func NewJavaScaffold(ctx context.Context, episode saturn.Episode, repo *git.Repo
 	s.root = root
 	s.repo = repo
 	s.javaEnv = []string{fmt.Sprintf("JAVA_HOME=%s", javaPath)}
+	s.language = episode.Language
+	s.wasm = newWasmPaths()
 	s.compile = Recipe{
 		&StateVersion,
 		s.Prepare(),
@@ -83,8 +87,12 @@ func (s *JavaScaffold) DownloadSource() *Step {
 	return &Step{
 		Name: "Download source code",
 		Callable: func(ctx context.Context, arg *StepArguments) error {
+			req := arg.Details.(CompileRequest)
 			root := filepath.Join(s.Scaffold.root, "src")
-			return GetArchive(ctx, arg.Finisher, arg.StorageClient, arg.Details.(CompileRequest).Source, root)
+			if isWasmLanguage(submissionLanguage(req.Submission, s.language)) {
+				root = filepath.Join(s.Scaffold.root, s.wasm.sourceRoot)
+			}
+			return GetArchive(ctx, arg.Finisher, arg.StorageClient, req.Source, root)
 		},
 	}
 }
@@ -112,8 +120,13 @@ func (s *JavaScaffold) UploadBinary() *Step {
 	return &Step{
 		Name: "Upload binary",
 		Callable: func(ctx context.Context, arg *StepArguments) error {
+			req := arg.Details.(CompileRequest)
 			root := filepath.Join(s.Scaffold.root, "build", "classes")
-			return PutArchive(ctx, arg.Finisher, arg.StorageClient, arg.Details.(CompileRequest).Binary, root, false)
+			if isWasmLanguage(submissionLanguage(req.Submission, s.language)) {
+				// The archive holds just the component, as bot.wasm.
+				root = filepath.Join(s.Scaffold.root, s.wasm.outDir)
+			}
+			return PutArchive(ctx, arg.Finisher, arg.StorageClient, req.Binary, root, false)
 		},
 	}
 }
@@ -136,12 +149,23 @@ func (s *JavaScaffold) VerifySubmission() *Step {
 		Name: "Build source code",
 		Callable: func(ctx context.Context, arg *StepArguments) error {
 			defer s.cleanupContainer(ctx)
-			pkg := arg.Details.(CompileRequest).Package
+			req := arg.Details.(CompileRequest)
+			pkg := req.Package
 			if pkg == "" {
 				log.Ctx(ctx).Debug().Msg("Package name must not be empty.")
 				arg.Finisher.Finish(saturn.TaskCompleted, map[string]interface{}{
 					"accepted": false,
 				})
+			}
+			lang := submissionLanguage(req.Submission, s.language)
+			if _, err := engineLanguage(lang); err != nil {
+				log.Ctx(ctx).Debug().Msgf("Language %q is not supported in this episode.", lang)
+				arg.Finisher.Finish(saturn.TaskCompleted, map[string]interface{}{
+					"accepted": false,
+				})
+			}
+			if isWasmLanguage(lang) {
+				return s.verifyWasmSubmission(ctx, arg, lang, pkg)
 			}
 			out, err := s.Scaffold.RunIsolatedCommand(
 				ctx,
@@ -163,6 +187,30 @@ func (s *JavaScaffold) VerifySubmission() *Step {
 	}
 }
 
+// verifyWasmSubmission builds a non-Java submission into a component.
+func (s *JavaScaffold) verifyWasmSubmission(ctx context.Context, arg *StepArguments, lang saturn.Language, pkg string) error {
+	if !packageNameRegex.MatchString(pkg) {
+		log.Ctx(ctx).Debug().Msgf("Invalid package name: %q", pkg)
+		arg.Finisher.Finish(saturn.TaskCompleted, map[string]interface{}{
+			"accepted": false,
+		})
+	}
+	if err := s.Scaffold.prepareWasmOutDir(s.wasm); err != nil {
+		return fmt.Errorf("prepareWasmOutDir: %v", err)
+	}
+	out, accepted, err := s.Scaffold.buildWasmComponent(ctx, lang, pkg, s.wasm)
+	log.Ctx(ctx).Debug().Msg(out)
+	if err != nil {
+		return fmt.Errorf("buildWasmComponent: %v", err)
+	}
+	if !accepted {
+		arg.Finisher.Finish(saturn.TaskCompleted, map[string]interface{}{
+			"accepted": false,
+		})
+	}
+	return nil
+}
+
 func (s *JavaScaffold) CompileSucceeded() *Step {
 	return &Step{
 		Name: "Compile succeeded",
@@ -180,6 +228,15 @@ func (s *JavaScaffold) RunMatch() *Step {
 		Name: "Run match",
 		Callable: func(ctx context.Context, arg *StepArguments) error {
 			defer s.cleanupContainer(ctx)
+			req := arg.Details.(ExecuteRequest)
+			langA, locA, err := s.teamLaunchArgs(req.A, "A")
+			if err != nil {
+				return err
+			}
+			langB, locB, err := s.teamLaunchArgs(req.B, "B")
+			if err != nil {
+				return err
+			}
 			out, err := s.Scaffold.RunIsolatedCommand(
 				ctx,
 				s.javaEnv,
@@ -189,8 +246,10 @@ func (s *JavaScaffold) RunMatch() *Step {
 				fmt.Sprintf("-PonSaturn=%t", s.onSaturn),
 				fmt.Sprintf("-PteamA=%s", arg.Details.(ExecuteRequest).A.TeamName),
 				fmt.Sprintf("-PteamB=%s", arg.Details.(ExecuteRequest).B.TeamName),
-				fmt.Sprintf("-PclassLocationA=%s", filepath.Join("data", "A")),
-				fmt.Sprintf("-PclassLocationB=%s", filepath.Join("data", "B")),
+				fmt.Sprintf("-PlanguageA=%s", langA),
+				fmt.Sprintf("-PlanguageB=%s", langB),
+				fmt.Sprintf("-PclassLocationA=%s", locA),
+				fmt.Sprintf("-PclassLocationB=%s", locB),
 				fmt.Sprintf("-PpackageNameA=%s", arg.Details.(ExecuteRequest).A.Package),
 				fmt.Sprintf("-PpackageNameB=%s", arg.Details.(ExecuteRequest).B.Package),
 				fmt.Sprintf("-Pmaps=%s", strings.Join(arg.Details.(ExecuteRequest).Maps, ",")),
@@ -207,6 +266,22 @@ func (s *JavaScaffold) RunMatch() *Step {
 			return nil
 		},
 	}
+}
+
+// teamLaunchArgs returns the engine language and code location for a team
+// whose binary was extracted into data/<slot>. Java teams point at their
+// class directory; WASM teams point at their component file.
+func (s *JavaScaffold) teamLaunchArgs(sub Submission, slot string) (string, string, error) {
+	lang := submissionLanguage(sub, s.language)
+	name, err := engineLanguage(lang)
+	if err != nil {
+		return "", "", fmt.Errorf("team %s: %v", slot, err)
+	}
+	loc := filepath.Join("data", slot)
+	if isWasmLanguage(lang) {
+		loc = filepath.Join(loc, wasmBinaryName)
+	}
+	return name, loc, nil
 }
 
 func (s *JavaScaffold) DetermineScores() *Step {

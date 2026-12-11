@@ -1,4 +1,5 @@
-.PHONY: dev-fetch-secret dev-build dev-compile-py dev-compile-java dev-execute-py dev-execute-java dev-shell dev-shell-saturn dev-clean help
+.PHONY: dev-fetch-secret dev-test-data dev-test-data-wasm dev-build dev-compile-py dev-compile-java dev-execute-py dev-execute-java dev-shell dev-shell-saturn dev-clean help
+.PHONY: dev-compile-rust dev-compile-cpp dev-compile-py-wasm dev-execute-wasm
 .PHONY: dev-docker-up dev-docker-down dev-docker-logs dev-docker-rebuild dev-pubsub-interactive
 .PHONY: dev-list-runs dev-clean-runs dev-view-run
 
@@ -46,6 +47,46 @@ dev-fetch-secret: ## Fetch secrets from Google Cloud Secret Manager
 		> development/secrets/secret.json
 	@echo "✓ Secret saved to development/secrets/secret.json"
 
+SCAFFOLD_REPO ?= https://github.com/battlecode/battlecode26-scaffold
+
+dev-test-data: ## Generate source zips for compile tests from the scaffold's example bots
+	@echo "Generating test data from $(SCAFFOLD_REPO)..."
+	@rm -rf development/test-data/.scaffold development/test-data/.py
+	@git clone --depth 1 -q $(SCAFFOLD_REPO) development/test-data/.scaffold
+	@mkdir -p development/test-data/source development/test-data/.py
+	@# Java: zip root is the package directory (extracted into the scaffold's src/)
+	@rm -f development/test-data/source/java21.zip
+	@cd development/test-data/.scaffold/src && zip -qr ../../source/java21.zip examplefuncsplayer
+	@# Python: rename examplefuncsplayer_py -> examplefuncsplayer to match the config templates
+	@cp -R development/test-data/.scaffold/src/examplefuncsplayer_py development/test-data/.py/examplefuncsplayer
+	@rm -f development/test-data/source/py3.zip
+	@cd development/test-data/.py && zip -qr ../source/py3.zip examplefuncsplayer
+	@rm -rf development/test-data/.scaffold development/test-data/.py
+	@echo "✓ development/test-data/source/java21.zip"
+	@echo "✓ development/test-data/source/py3.zip"
+	@$(MAKE) --no-print-directory dev-test-data-wasm
+
+# Local scaffold used by the WASM configs: the scaffold plus a wit/ directory.
+# Replace wasm/examples/wit with the engine's WIT once the scaffold ships one.
+WASM_SCAFFOLD_DIR := development/test-data/wasm-scaffold
+
+dev-test-data-wasm: ## Zip the WASM example bots and build a local scaffold with WIT files
+	@mkdir -p development/test-data/source
+	@for lang in rust cpp; do \
+		rm -f development/test-data/source/$$lang.zip; \
+		(cd wasm/examples/$$lang && zip -qr ../../../development/test-data/source/$$lang.zip examplefuncsplayer); \
+		echo "✓ development/test-data/source/$$lang.zip"; \
+	done
+	@rm -f development/test-data/source/py3-wasm.zip
+	@cd wasm/examples/py3 && zip -qr ../../../development/test-data/source/py3-wasm.zip examplefuncsplayer
+	@echo "✓ development/test-data/source/py3-wasm.zip"
+	@rm -rf $(WASM_SCAFFOLD_DIR)
+	@git clone --depth 1 -q $(SCAFFOLD_REPO) $(WASM_SCAFFOLD_DIR)
+	@cp -R wasm/examples/wit $(WASM_SCAFFOLD_DIR)/wit
+	@cd $(WASM_SCAFFOLD_DIR) && git add wit && \
+		git -c user.name=saturn-dev -c user.email=saturn-dev@localhost commit -qm "Add WIT for WASM bots"
+	@echo "✓ $(WASM_SCAFFOLD_DIR) (scaffold + wit/)"
+
 dev-build: ## Build all Docker images
 	@echo "Building Docker images..."
 	@cd development && docker-compose build
@@ -69,6 +110,7 @@ define run-compile
 	@sed \
 		-e 's|{{REPORT_PATH}}|/development/runs/$(RUN_ID)/requests/compile_$(REQUEST_ID)/report.txt|g' \
 		-e 's|{{BINARY_PATH}}|/development/runs/$(RUN_ID)/requests/compile_$(REQUEST_ID)/binary.zip|g' \
+		-e 's|{{WASM_SCAFFOLD}}|/development/test-data/wasm-scaffold|g' \
 		development/configs/compile-$(1).template.json \
 		> development/runs/$(RUN_ID)/requests/compile_$(REQUEST_ID)/config.json
 	@echo "✓ Config generated: development/runs/$(RUN_ID)/requests/compile_$(REQUEST_ID)/config.json"
@@ -97,6 +139,7 @@ define run-execute
 	@sed \
 		-e 's|{{REPORT_PATH}}|/development/runs/$(RUN_ID)/requests/execute_$(REQUEST_ID)/report.txt|g' \
 		-e 's|{{REPLAY_PATH}}|/development/runs/$(RUN_ID)/requests/execute_$(REQUEST_ID)/replay.bc25java|g' \
+		-e 's|{{WASM_SCAFFOLD}}|/development/test-data/wasm-scaffold|g' \
 		development/configs/execute-$(1).template.json \
 		> development/runs/$(RUN_ID)/requests/execute_$(REQUEST_ID)/config.json
 	@echo "✓ Config generated: development/runs/$(RUN_ID)/requests/execute_$(REQUEST_ID)/config.json"
@@ -118,6 +161,20 @@ dev-execute-py:
 
 dev-execute-java:
 	$(call run-execute,java21)
+
+dev-compile-rust: ## Compile the Rust example bot to WASM
+	$(call run-compile,rust)
+
+dev-compile-cpp: ## Compile the C++ example bot to WASM
+	$(call run-compile,cpp)
+
+dev-compile-py-wasm: ## Compile the Python example bot to WASM
+	$(call run-compile,py3-wasm)
+
+# Needs development/test-data/binary/{rust,java21}.zip (copy binary.zip from
+# earlier compile runs) and a scaffold whose engine runs WASM bots.
+dev-execute-wasm: ## Run a Rust (WASM) vs Java match
+	$(call run-execute,wasm)
 
 dev-shell-pubsub: ## Open shell in Pub/Sub container
 	@docker exec -it saturn-pubsub-dev bash

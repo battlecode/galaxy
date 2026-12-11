@@ -1,0 +1,24 @@
+{
+  "episode": {
+    "name": "bc26-wasm",
+    "language": "java21",
+    "scaffold": "{{WASM_SCAFFOLD}}"
+  },
+  "metadata": {
+    "report-url": "{{REPORT_PATH}}",
+    "task-type": "compile"
+  },
+  "details": {
+    "source": {
+      "bucket": "local",
+      "name": "/development/test-data/source/cpp.zip"
+    },
+    "binary": {
+      "bucket": "local",
+      "name": "{{BINARY_PATH}}"
+    },
+    "team-name": "test",
+    "package": "examplefuncsplayer",
+    "language": "cpp"
+  }
+}
